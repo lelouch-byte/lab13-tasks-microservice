@@ -20,8 +20,14 @@ docker compose up -d --build
 docker compose ps
 ```
 
+Порт `8000` (API и Swagger UI) привязан только к `127.0.0.1` на сервере и не смотрит в интернет. Для работы в браузере и Postman с локального ПК откройте SSH-туннель:
+```bash
+ssh -L 8000:127.0.0.1:8000 user@81.26.186.158
+```
+После этого Swagger доступен по адресу `http://localhost:8000/docs`, а API — на `http://localhost:8000/api/v1/tasks`.
+
 ## Проверка в Postman
-Импортируйте файл `postman/lab13_tasks_api.postman_collection.json` и при необходимости измените переменную `baseUrl`.
+Импортируйте файл `postman/lab13_tasks_api.postman_collection.json` (`baseUrl = http://localhost:8000`).
 
 ## Деплой в Kubernetes (ЛР 14)
 Манифесты размещены в `k8s/` (Postgres + API + мониторинг Prometheus/Grafana). Пример CI/CD — в `.gitlab-ci.yml`.
