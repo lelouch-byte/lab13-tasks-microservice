@@ -1,0 +1,10 @@
+.git
+.gitignore
+.dockerignore
+.env
+.gitlab-ci.yml
+README.md
+postman
+k8s
+__pycache__
+*.py[cod]

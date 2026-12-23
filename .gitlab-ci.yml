@@ -1,0 +1,32 @@
+stages:
+  - lint
+  - build
+  - deploy
+
+variables:
+  IMAGE_NAME: "8k31-09-konstantinov-tasks-api"
+  IMAGE_TAG: "1.0"
+
+python_syntax_check:
+  stage: lint
+  image: python:3.12-slim
+  script:
+    - python -m py_compile app/main.py
+
+docker_build:
+  stage: build
+  image: docker:27-cli
+  services:
+    - docker:27-dind
+  script:
+    - docker build -t "${IMAGE_NAME}:${IMAGE_TAG}" .
+
+deploy_kubernetes:
+  stage: deploy
+  image: bitnami/kubectl:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - kubectl apply -f k8s/
+    - kubectl rollout status deployment/postgres --timeout=120s
+    - kubectl rollout status deployment/tasks-api --timeout=120s

@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: tasks-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tasks_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tasks_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-tasks_db}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tasks_user} -d ${POSTGRES_DB:-tasks_db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - tasks_net
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: 8k31-09-konstantinov-tasks-api:1.0
+    container_name: tasks-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-tasks_user}:${POSTGRES_PASSWORD:-tasks_pass}@db:5432/${POSTGRES_DB:-tasks_db}
+      LOG_LEVEL: INFO
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - tasks_net
+
+volumes:
+  pg_data:
+
+networks:
+  tasks_net:
+    driver: bridge
